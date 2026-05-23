@@ -98,6 +98,16 @@
 - **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
 - **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
+### Constitution-Aligned Requirements *(mandatory for this project)*
+
+- **PAR-001**: Feature MUST target macOS 26.0+ as a native Swift and SwiftUI experience.
+- **PAR-002**: Feature MUST identify any required entitlements, privacy prompts, network access, file access, or secure storage.
+- **PAR-003**: Feature MUST state whether it uses only standard SwiftUI Liquid Glass surfaces or requires custom glassEffect treatment with rationale.
+- **PAR-004**: Feature MUST define accessibility expectations for keyboard, pointer, VoiceOver, contrast, reduced motion, and text fitting.
+- **PAR-005**: Feature MUST define security and privacy expectations, including sensitive data handling and logging exclusions.
+- **PAR-006**: Feature MUST define performance expectations for main-thread responsiveness, cancellation, and long-running work.
+- **PAR-007**: Feature MUST specify acceptance evidence: automated tests, UI tests, or documented manual checks where automation is not practical.
+
 ### Key Entities *(include if feature involves data)*
 
 - **[Entity 1]**: [What it represents, key attributes without implementation]
@@ -129,3 +139,4 @@
 - [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
 - [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
 - [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+- [Assumption about macOS permissions, e.g., "Required entitlements are acceptable for distribution"]

@@ -18,29 +18,38 @@
   the iteration process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Language/Version**: Swift [version/language mode] or NEEDS CLARIFICATION
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Primary Dependencies**: SwiftUI, Foundation, and [platform frameworks/packages] or NEEDS CLARIFICATION
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Storage**: [if applicable, e.g., SwiftData, Core Data, UserDefaults, Keychain, files or N/A]
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**Testing**: [e.g., XCTest, Swift Testing, XCUITest or NEEDS CLARIFICATION]
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Target Platform**: macOS 26.0+ or NEEDS CLARIFICATION
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**Project Type**: macOS desktop app or NEEDS CLARIFICATION
 
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**Performance Goals**: [domain-specific, e.g., responsive main thread, 60 fps ordinary UI interactions, bounded network latency or NEEDS CLARIFICATION]
 
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
+**Constraints**: [domain-specific, e.g., App Sandbox, hardened runtime, least-privilege entitlements, offline behavior, no known high/critical vulnerabilities or NEEDS CLARIFICATION]
 
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+
+**Entitlements/Permissions**: [list required macOS entitlements, privacy prompts, network/file access or N/A]
+
+**Liquid Glass Approach**: [standard SwiftUI surfaces first; custom glassEffect usage and rationale or N/A]
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- Native macOS: plan targets macOS 26.0+, Swift, and SwiftUI; any AppKit interop is justified.
+- Liquid Glass: standard SwiftUI navigation, toolbar, search, sheet, inspector, menu, and control APIs are preferred before custom glassEffect surfaces.
+- Security/privacy: entitlements are least-privilege, secrets use secure storage, logs exclude sensitive values, and dependencies have no known critical/high advisories.
+- Quality gates: independently testable journeys map to XCTest, Swift Testing, XCUITest, or documented manual checks where automation is not practical.
+- Accessibility/performance: keyboard, pointer, VoiceOver, contrast, reduced motion, text fitting, main-thread responsiveness, and cancellation are addressed.
+- Release readiness: local macOS build, formatting, static analysis, tests, signing/hardened runtime/notarization needs, and migration risks are documented.
 
 ## Project Structure
 
@@ -65,39 +74,34 @@ specs/[###-feature]/
 -->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+# [REMOVE IF UNUSED] Option 1: Xcode macOS app
+TailscaleControl.xcodeproj/ or TailscaleControl.xcworkspace/
+TailscaleControl/
+├── App/
+├── Features/
+├── Shared/
+├── Models/
+├── Services/
+├── Resources/
+└── TailscaleControl.entitlements
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+TailscaleControlTests/
+├── Unit/
+└── Integration/
 
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
+TailscaleControlUITests/
+└── UserJourneys/
 
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
+# [REMOVE IF UNUSED] Option 2: Swift Package with macOS app target
+Package.swift
+Sources/
+├── TailscaleControlApp/
+├── TailscaleControlCore/
+└── TailscaleControlUI/
 
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+Tests/
+├── TailscaleControlCoreTests/
+└── TailscaleControlUITests/
 ```
 
 **Structure Decision**: [Document the selected structure and reference the real

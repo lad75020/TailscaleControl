@@ -1,0 +1,62 @@
+name: TailscaleControl
+options:
+  minimumXcodeGenVersion: 2.42.0
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGNING_ALLOWED: "NO"
+    ENABLE_HARDENED_RUNTIME: "YES"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED: "YES"
+targets:
+  TailscaleControl:
+    type: application
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TailscaleControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.tailscalecontrol.app
+        PRODUCT_NAME: TailscaleControl
+        INFOPLIST_FILE: TailscaleControl/App/AppInfo.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  TailscaleControlTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TailscaleControlTests
+    dependencies:
+      - target: TailscaleControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.tailscalecontrol.tests
+  TailscaleControlUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: TailscaleControlUITests
+    dependencies:
+      - target: TailscaleControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.tailscalecontrol.uitests
+schemes:
+  TailscaleControl:
+    build:
+      targets:
+        TailscaleControl: all
+        TailscaleControlTests: [test]
+    test:
+      gatherCoverageData: true
+      targets:
+        - TailscaleControlTests
