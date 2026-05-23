@@ -9,7 +9,9 @@ description: "Task list template for feature implementation"
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Tests**: Constitution gates require the smallest useful automated coverage for
+each implemented user journey. Include XCTest, Swift Testing, XCUITest, or
+documented manual checks when automation is not practical.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -24,7 +26,9 @@ description: "Task list template for feature implementation"
 - **Single project**: `src/`, `tests/` at repository root
 - **Web app**: `backend/src/`, `frontend/src/`
 - **Mobile**: `api/src/`, `ios/src/` or `android/src/`
-- Paths shown below assume single project - adjust based on plan.md structure
+- **macOS app**: `TailscaleControl/`, `TailscaleControlTests/`, `TailscaleControlUITests/`
+- **Swift Package app**: `Sources/`, `Tests/`
+- Paths shown below assume a macOS SwiftUI app - adjust based on plan.md structure
 
 <!--
   ============================================================================
@@ -50,8 +54,9 @@ description: "Task list template for feature implementation"
 **Purpose**: Project initialization and basic structure
 
 - [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize [language] project with [framework] dependencies
-- [ ] T003 [P] Configure linting and formatting tools
+- [ ] T002 Initialize Swift/SwiftUI macOS 26.0+ project dependencies
+- [ ] T003 [P] Configure Swift formatting, linting, and static analysis tools
+- [ ] T004 [P] Configure baseline test targets for XCTest, Swift Testing, or XCUITest
 
 ---
 
@@ -63,12 +68,12 @@ description: "Task list template for feature implementation"
 
 Examples of foundational tasks (adjust based on your project):
 
-- [ ] T004 Setup database schema and migrations framework
-- [ ] T005 [P] Implement authentication/authorization framework
-- [ ] T006 [P] Setup API routing and middleware structure
-- [ ] T007 Create base models/entities that all stories depend on
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management
+- [ ] T005 Setup persistence or secure storage foundation if required
+- [ ] T006 [P] Configure least-privilege entitlements and privacy usage descriptions
+- [ ] T007 [P] Establish native SwiftUI navigation, toolbar, search, settings, and window structure
+- [ ] T008 Create base models/entities that all stories depend on
+- [ ] T009 Configure typed error handling and privacy-preserving logging infrastructure
+- [ ] T010 Setup environment configuration and dependency audit process
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -80,21 +85,22 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 1 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 1 ⚠️
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T011 [P] [US1] Unit or integration test for [behavior] in TailscaleControlTests/[name]Tests.swift
+- [ ] T012 [P] [US1] UI journey test or documented manual check for [journey] in TailscaleControlUITests/[name]UITests.swift
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T013 [P] [US1] Create [Entity2] model in src/models/[entity2].py
-- [ ] T014 [US1] Implement [Service] in src/services/[service].py (depends on T012, T013)
-- [ ] T015 [US1] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T016 [US1] Add validation and error handling
-- [ ] T017 [US1] Add logging for user story 1 operations
+- [ ] T013 [P] [US1] Create [Entity1] model in TailscaleControl/Models/[Entity1].swift
+- [ ] T014 [P] [US1] Create [Entity2] model in TailscaleControl/Models/[Entity2].swift
+- [ ] T015 [US1] Implement [Service] in TailscaleControl/Services/[Service].swift (depends on T013, T014)
+- [ ] T016 [US1] Implement SwiftUI feature surface in TailscaleControl/Features/[Feature]/[View].swift
+- [ ] T017 [US1] Add validation, typed errors, and privacy-preserving logging
+- [ ] T018 [US1] Validate accessibility, keyboard, pointer, VoiceOver, contrast, reduced motion, and text fitting
+- [ ] T019 [US1] Validate Liquid Glass behavior using standard SwiftUI surfaces or justified custom glassEffect usage
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -106,17 +112,18 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 2 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 2 ⚠️
 
-- [ ] T018 [P] [US2] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T019 [P] [US2] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T020 [P] [US2] Unit or integration test for [behavior] in TailscaleControlTests/[name]Tests.swift
+- [ ] T021 [P] [US2] UI journey test or documented manual check for [journey] in TailscaleControlUITests/[name]UITests.swift
 
 ### Implementation for User Story 2
 
-- [ ] T020 [P] [US2] Create [Entity] model in src/models/[entity].py
-- [ ] T021 [US2] Implement [Service] in src/services/[service].py
-- [ ] T022 [US2] Implement [endpoint/feature] in src/[location]/[file].py
-- [ ] T023 [US2] Integrate with User Story 1 components (if needed)
+- [ ] T022 [P] [US2] Create [Entity] model in TailscaleControl/Models/[Entity].swift
+- [ ] T023 [US2] Implement [Service] in TailscaleControl/Services/[Service].swift
+- [ ] T024 [US2] Implement SwiftUI feature surface in TailscaleControl/Features/[Feature]/[View].swift
+- [ ] T025 [US2] Integrate with User Story 1 components if needed while preserving independent testability
+- [ ] T026 [US2] Validate security/privacy, accessibility, performance, and Liquid Glass acceptance criteria
 
 **Checkpoint**: At this point, User Stories 1 AND 2 should both work independently
 
@@ -128,16 +135,17 @@ Examples of foundational tasks (adjust based on your project):
 
 **Independent Test**: [How to verify this story works on its own]
 
-### Tests for User Story 3 (OPTIONAL - only if tests requested) ⚠️
+### Tests for User Story 3 ⚠️
 
-- [ ] T024 [P] [US3] Contract test for [endpoint] in tests/contract/test_[name].py
-- [ ] T025 [P] [US3] Integration test for [user journey] in tests/integration/test_[name].py
+- [ ] T027 [P] [US3] Unit or integration test for [behavior] in TailscaleControlTests/[name]Tests.swift
+- [ ] T028 [P] [US3] UI journey test or documented manual check for [journey] in TailscaleControlUITests/[name]UITests.swift
 
 ### Implementation for User Story 3
 
-- [ ] T026 [P] [US3] Create [Entity] model in src/models/[entity].py
-- [ ] T027 [US3] Implement [Service] in src/services/[service].py
-- [ ] T028 [US3] Implement [endpoint/feature] in src/[location]/[file].py
+- [ ] T029 [P] [US3] Create [Entity] model in TailscaleControl/Models/[Entity].swift
+- [ ] T030 [US3] Implement [Service] in TailscaleControl/Services/[Service].swift
+- [ ] T031 [US3] Implement SwiftUI feature surface in TailscaleControl/Features/[Feature]/[View].swift
+- [ ] T032 [US3] Validate security/privacy, accessibility, performance, and Liquid Glass acceptance criteria
 
 **Checkpoint**: All user stories should now be independently functional
 
@@ -154,8 +162,11 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Documentation updates in docs/
 - [ ] TXXX Code cleanup and refactoring
 - [ ] TXXX Performance optimization across all stories
-- [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
-- [ ] TXXX Security hardening
+- [ ] TXXX [P] Additional unit/UI tests in TailscaleControlTests/ or TailscaleControlUITests/
+- [ ] TXXX Security hardening, entitlement review, and dependency advisory check
+- [ ] TXXX Accessibility audit for keyboard, pointer, VoiceOver, contrast, reduced motion, and text fitting
+- [ ] TXXX Liquid Glass review for standard SwiftUI surfaces, semantic tint, and justified custom glassEffect usage
+- [ ] TXXX Local macOS build, signing/hardened runtime/notarization readiness check
 - [ ] TXXX Run quickstart.md validation
 
 ---
@@ -179,7 +190,8 @@ Examples of foundational tasks (adjust based on your project):
 
 ### Within Each User Story
 
-- Tests (if included) MUST be written and FAIL before implementation
+- Tests MUST be written and FAIL before implementation unless the plan documents
+  why a specific check cannot be automated
 - Models before services
 - Services before endpoints
 - Core implementation before integration
@@ -199,13 +211,13 @@ Examples of foundational tasks (adjust based on your project):
 ## Parallel Example: User Story 1
 
 ```bash
-# Launch all tests for User Story 1 together (if tests requested):
-Task: "Contract test for [endpoint] in tests/contract/test_[name].py"
-Task: "Integration test for [user journey] in tests/integration/test_[name].py"
+# Launch all tests for User Story 1 together:
+Task: "Unit or integration test for [behavior] in TailscaleControlTests/[name]Tests.swift"
+Task: "UI journey test or documented manual check for [journey] in TailscaleControlUITests/[name]UITests.swift"
 
 # Launch all models for User Story 1 together:
-Task: "Create [Entity1] model in src/models/[entity1].py"
-Task: "Create [Entity2] model in src/models/[entity2].py"
+Task: "Create [Entity1] model in TailscaleControl/Models/[Entity1].swift"
+Task: "Create [Entity2] model in TailscaleControl/Models/[Entity2].swift"
 ```
 
 ---
