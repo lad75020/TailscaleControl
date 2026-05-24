@@ -70,6 +70,32 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertEqual(runner.arguments, ["serve", "status", "--json"])
     }
 
+    func testRunnerAddsTerminalEnvironmentForGuiLaunchedApp() {
+        let environment = TailscaleCommandRunner.processEnvironment(from: [
+            "HOME": "/Users/laurent",
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+        ])
+
+        XCTAssertEqual(environment["TERM"], "xterm-256color")
+        XCTAssertEqual(environment["HOME"], "/Users/laurent")
+    }
+
+    func testLoadStatusRejectsGuiFailureTextEvenWhenExitCodeIsZero() async {
+        let service = TailscaleServeService(
+            runner: MockRunner(result: CommandResult(exitCode: 0, standardOutput: "The Tailscale GUI failed to start: The operation couldn’t be completed. (Tailscale.CLIError error 3.)", standardError: "")),
+            executableURL: URL(fileURLWithPath: "/bin/echo")
+        )
+
+        do {
+            _ = try await service.loadStatus()
+            XCTFail("Expected Tailscale GUI failure text to be treated as a command failure")
+        } catch let error as UserFacingError {
+            XCTAssertEqual(error.category, "commandFailed")
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testPermissionDeniedMapsToUserFacingError() async {
         let service = TailscaleServeService(
             runner: MockRunner(result: CommandResult(exitCode: 126, standardOutput: "", standardError: "permission denied token=secret")),

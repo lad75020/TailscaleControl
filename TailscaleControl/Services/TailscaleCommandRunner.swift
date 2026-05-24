@@ -35,6 +35,7 @@ public struct TailscaleCommandRunner: CommandRunning {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments
+        process.environment = processEnvironment()
 
         let outputPipe = Pipe()
         let errorPipe = Pipe()
@@ -61,6 +62,14 @@ public struct TailscaleCommandRunner: CommandRunning {
             standardOutput: output,
             standardError: errorOutput
         )
+    }
+
+    static func processEnvironment(from environment: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var prepared = environment
+        if prepared["TERM"]?.isEmpty ?? true {
+            prepared["TERM"] = "xterm-256color"
+        }
+        return prepared
     }
 
     public static func resolveExecutable(fileManager: FileManager = .default, environmentPath: String? = ProcessInfo.processInfo.environment["PATH"]) -> URL? {

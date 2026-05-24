@@ -75,8 +75,7 @@ public struct ServeEntry: Identifiable, Hashable, Codable, Sendable {
         self.sourceLine = sourceLine
         self.id = id ?? [
             reportedProtocol.rawValue.lowercased(),
-            tailscalePort?.description ?? "missing",
-            localServicePort?.description ?? "missing"
+            tailscalePort?.description ?? "missing"
         ].joined(separator: ":")
     }
 
@@ -100,8 +99,7 @@ public struct ServeEntry: Identifiable, Hashable, Codable, Sendable {
     public var stableKey: String {
         [
             reportedProtocol.rawValue.lowercased(),
-            tailscalePort?.description ?? "missing",
-            localServicePort?.description ?? "missing"
+            tailscalePort?.description ?? "missing"
         ].joined(separator: ":")
     }
 }

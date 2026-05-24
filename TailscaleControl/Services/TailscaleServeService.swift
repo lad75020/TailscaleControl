@@ -19,6 +19,9 @@ public struct TailscaleServeService: TailscaleServeServicing {
         guard result.exitCode == 0 else {
             throw mapFailure(result)
         }
+        guard !isTailscaleGUIFailure(result.standardOutput) else {
+            throw mapFailure(result)
+        }
         return TailscaleServeParser.parse(result.standardOutput)
     }
 
@@ -62,6 +65,11 @@ public struct TailscaleServeService: TailscaleServeServicing {
             throw UserFacingError.tailscaleMissing
         }
         return try await runner.run(executable: executableURL, arguments: arguments, timeoutSeconds: 10)
+    }
+
+    private func isTailscaleGUIFailure(_ output: String) -> Bool {
+        let lower = output.lowercased()
+        return lower.contains("tailscale gui failed to start") || lower.contains("tailscale.clierror")
     }
 
     private func mapFailure(_ result: CommandResult) -> UserFacingError {

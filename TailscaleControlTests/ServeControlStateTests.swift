@@ -64,6 +64,21 @@ final class ServeControlStateTests: XCTestCase {
         XCTAssertEqual(store.entries.first?.displayState, .running)
     }
 
+    func testRefreshReplacesPersistedEntryWhenLocalTargetChanges() async throws {
+        let staleEntry = ServeEntry(reportedProtocol: ReportedProtocol("https"), tailscalePort: try PortNumber(443), localServicePort: try PortNumber(18789), displayState: .running)
+        let updatedEntry = ServeEntry(reportedProtocol: ReportedProtocol("https"), tailscalePort: try PortNumber(443), localServicePort: try PortNumber(19000), displayState: .running)
+        let store = InMemoryServeEntryStore(entries: [staleEntry])
+        let viewModel = ServeControlViewModel(service: StubServeService(status: ServeStatus(entries: [updatedEntry])), persistence: store)
+
+        viewModel.refresh()
+
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(viewModel.status.entries.count, 1)
+        XCTAssertEqual(viewModel.status.entries.first?.localServicePort?.value, 19000)
+        XCTAssertEqual(viewModel.status.entries.first?.displayState, .running)
+        XCTAssertEqual(store.entries.map(\.localServicePort?.value), [19000])
+    }
+
     func testSuccessfulStopKeepsEntryAsDisabledAndPersisted() async throws {
         let entry = ServeEntry(reportedProtocol: ReportedProtocol("https"), tailscalePort: try PortNumber(9119), localServicePort: try PortNumber(9120), displayState: .running)
         let request = ServeActionRequest(kind: .stop, commandProtocol: .https, tailscalePort: try PortNumber(9119), localServicePort: nil, source: .existingEntry)
