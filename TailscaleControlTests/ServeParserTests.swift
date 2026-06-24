@@ -63,6 +63,100 @@ final class ServeParserTests: XCTestCase {
         XCTAssertEqual(status.entries.map(\.displayState), [.running, .running, .running])
     }
 
+    func testJSONStatusIncludesTCPForwardEntries() throws {
+        let output = """
+        {
+          "TCP": {
+            "443": { "HTTPS": true },
+            "9312": { "TCPForward": "localhost:9312" }
+          },
+          "Web": {
+            "mac-studio.tail4d2ab4.ts.net:443": {
+              "Handlers": {
+                "/": { "Proxy": "http://127.0.0.1:18789" }
+              }
+            }
+          }
+        }
+        """
+
+        let status = TailscaleServeParser.parse(output)
+
+        XCTAssertEqual(status.entries.count, 2)
+        let tcpEntry = try XCTUnwrap(status.entries.first { $0.commandProtocol == .tcp })
+        XCTAssertEqual(tcpEntry.reportedProtocol.rawValue.lowercased(), "tcp")
+        XCTAssertEqual(tcpEntry.tailscalePort?.value, 9312)
+        XCTAssertEqual(tcpEntry.localServicePort?.value, 9312)
+        XCTAssertEqual(tcpEntry.displayState, .running)
+    }
+
+    func testJSONStatusIncludesEveryWebHandler() throws {
+        let output = """
+        {
+          "TCP": {
+            "443": { "HTTPS": true }
+          },
+          "Web": {
+            "mac-studio.tail4d2ab4.ts.net:443": {
+              "Handlers": {
+                "/": { "Proxy": "http://127.0.0.1:18789" },
+                "/api": { "Proxy": "http://127.0.0.1:8642" }
+              }
+            }
+          }
+        }
+        """
+
+        let status = TailscaleServeParser.parse(output)
+
+        XCTAssertEqual(status.entries.count, 2)
+        XCTAssertEqual(status.entries.map { $0.localServicePort?.value }, [18789, 8642])
+        XCTAssertEqual(Set(status.entries.map(\.id)).count, 2)
+    }
+
+    func testJSONStatusIncludesServiceScopedServeConfig() throws {
+        let output = """
+        {
+          "TCP": {
+            "443": { "HTTPS": true }
+          },
+          "Web": {
+            "mac-studio.tail4d2ab4.ts.net:443": {
+              "Handlers": {
+                "/": { "Proxy": "http://127.0.0.1:18789" }
+              }
+            }
+          },
+          "Services": {
+            "svc:db": {
+              "TCP": {
+                "5432": { "TCPForward": "127.0.0.1:5432" }
+              }
+            },
+            "svc:web": {
+              "TCP": {
+                "443": { "HTTPS": true }
+              },
+              "Web": {
+                "web.tail4d2ab4.ts.net:443": {
+                  "Handlers": {
+                    "/api": { "Proxy": "http://127.0.0.1:9000" }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+
+        let status = TailscaleServeParser.parse(output)
+
+        XCTAssertEqual(status.entries.count, 3)
+        XCTAssertEqual(status.entries.map { $0.localServicePort?.value }, [18789, 9000, 5432])
+        XCTAssertTrue(status.entries.contains { $0.sourceLine.contains("svc:db") })
+        XCTAssertTrue(status.entries.contains { $0.sourceLine.contains("svc:web") })
+    }
+
     func testJSONStatusIgnoresWebEntriesWithoutProxyHandlers() {
         let output = """
         {

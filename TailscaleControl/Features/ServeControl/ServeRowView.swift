@@ -14,6 +14,12 @@ struct ServeRowView: View {
                         .foregroundStyle(.tertiary)
                     portLabel("Local", value: entry.localServicePort?.description ?? "-")
                 }
+                if !entry.sourceLine.isEmpty {
+                    Text(entry.sourceLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
                 if let issue = entry.validationIssue {
                     Text(issue)
                         .font(.caption)

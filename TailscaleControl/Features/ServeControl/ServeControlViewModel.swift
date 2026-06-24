@@ -135,6 +135,9 @@ public final class ServeControlViewModel: ObservableObject {
 
         switch result.outcome {
         case .success:
+            if request.source == .serviceDeclaration {
+                persistDeclaredService(from: request)
+            }
             isDeclarationPresented = false
             updateEntry(entryID, actionState: .refreshing)
             refresh()
@@ -154,13 +157,20 @@ public final class ServeControlViewModel: ObservableObject {
     }
 
     private func mergedStatus(with loaded: ServeStatus) -> ServeStatus {
+        let loadedEntries = loaded.entries.map { entry in
+            normalized(entry, displayState: entry.displayState)
+        }
         let persisted = persistence.loadEntries().map { entry in
             normalized(entry, displayState: .off)
         }
-        var entriesByKey = Dictionary(uniqueKeysWithValues: persisted.map { ($0.stableKey, $0) })
+        let filteredPersisted = persisted.filter { persistedEntry in
+            !loadedEntries.contains { loadedEntry in
+                entriesRepresentSameEndpoint(persistedEntry, loadedEntry)
+            }
+        }
+        var entriesByKey = Dictionary(uniqueKeysWithValues: filteredPersisted.map { ($0.stableKey, $0) })
 
-        for entry in loaded.entries {
-            let runningEntry = normalized(entry, displayState: entry.displayState)
+        for runningEntry in loadedEntries {
             entriesByKey[runningEntry.stableKey] = runningEntry
         }
 
@@ -181,6 +191,33 @@ public final class ServeControlViewModel: ObservableObject {
 
     private func savePersistedEntries(_ entries: [ServeEntry]) {
         persistence.saveEntries(entries.map { normalized($0, displayState: $0.displayState) })
+    }
+
+    private func entriesRepresentSameEndpoint(_ lhs: ServeEntry, _ rhs: ServeEntry) -> Bool {
+        lhs.commandProtocol == rhs.commandProtocol &&
+            lhs.tailscalePort == rhs.tailscalePort &&
+            lhs.localServicePort == rhs.localServicePort
+    }
+
+    private func persistDeclaredService(from request: ServeActionRequest) {
+        guard request.kind == .start, let localPort = request.localServicePort else { return }
+        let entry = ServeEntry(
+            reportedProtocol: ReportedProtocol(request.commandProtocol.rawValue),
+            tailscalePort: request.tailscalePort,
+            localServicePort: localPort,
+            displayState: .running,
+            sourceLine: "\(request.commandProtocol.rawValue) \(request.tailscalePort) -> localhost:\(localPort)"
+        )
+
+        var entries = persistence.loadEntries()
+        entries.removeAll { $0.stableKey == entry.stableKey }
+        entries.append(entry)
+        savePersistedEntries(entries.sorted { lhs, rhs in
+            let lhsPort = lhs.tailscalePort?.value ?? Int.max
+            let rhsPort = rhs.tailscalePort?.value ?? Int.max
+            if lhsPort != rhsPort { return lhsPort < rhsPort }
+            return lhs.stableKey < rhs.stableKey
+        })
     }
 
     private func normalized(_ entry: ServeEntry, displayState: ServeDisplayState) -> ServeEntry {

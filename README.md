@@ -1,62 +1,106 @@
 # TailscaleControl
 
-TailscaleControl is a native macOS 26.0+ SwiftUI menu bar app for viewing and controlling local Tailscale Serve entries.
+TailscaleControl is a native macOS menu bar app for viewing, refreshing, starting, and stopping local Tailscale Serve entries.
+
+## Highlights
+
+- SwiftUI `MenuBarExtra` app with no Dock icon (`LSUIElement=true`).
+- Reads current Serve state with `tailscale serve status --json`, with parser fallback coverage for text output.
+- Displays Serve protocol, Tailscale-facing port, local service port, and state-aware start/stop controls.
+- Supports new HTTPS and TCP service declarations from validated port inputs.
+- Executes the Tailscale binary directly with fixed argument lists; it does not build shell command strings.
+- Keeps App Sandbox disabled for the initial CLI-based implementation and uses hardened runtime settings for release builds.
+
+## Repository layout
+
+- `project.yml` - XcodeGen project definition, build settings, targets, and scheme.
+- `TailscaleControl/` - SwiftUI app source.
+- `TailscaleControl/App/` - app entry point and Info.plist.
+- `TailscaleControl/Features/ServeControl/` - menu UI and view model.
+- `TailscaleControl/Models/` - Serve entries, statuses, actions, and declarations.
+- `TailscaleControl/Services/` - command runner, status parser, and Serve service.
+- `TailscaleControl/Shared/` - validation, redaction, and user-facing errors.
+- `TailscaleControlTests/` - unit tests for parsing, command building, state, and validation.
+- `TailscaleControlUITests/` - UI automation target for menu bar checks.
+- `specs/001-tailscale-serve-control/` - feature spec, quickstart, research, tasks, and checklists.
 
 ## Prerequisites
 
 - macOS 26.0 or newer.
 - Xcode 26.4 or newer.
-- Apple Swift 6.3.x with Swift 6 language mode.
-- Tailscale installed and logged in.
-- The current user can run `tailscale serve status` from Terminal.
+- Apple Swift 6.3.x / Swift 6 language mode.
+- XcodeGen 2.42.0 or newer when regenerating the project.
+- Tailscale installed, logged in, and available to the current user from Terminal.
 
-## Build and Test
+## Installation and setup
 
-Generate the Xcode project after changing `project.yml`:
+Regenerate the Xcode project after editing `project.yml`:
 
-```sh
+```bash
 xcodegen generate
 ```
 
-Build and test:
+Confirm the required Tailscale command works locally:
 
-```sh
-xcodebuild -scheme TailscaleControl -destination 'platform=macOS' build
-xcodebuild -scheme TailscaleControl -destination 'platform=macOS' test
-```
-
-For sandboxed automation, keep DerivedData in a writable location:
-
-```sh
-xcodebuild -scheme TailscaleControl -destination 'platform=macOS' -derivedDataPath /private/tmp/TailscaleControlDerivedData build
-xcodebuild -scheme TailscaleControl -destination 'platform=macOS' -derivedDataPath /private/tmp/TailscaleControlDerivedData test
-```
-
-The default scheme runs the unit test target. Menu bar UI checks are kept as a UI test target plus documented manual checks because status-bar UI automation is platform-sensitive.
-
-## Tailscale Commands
-
-The app reads status with:
-
-```sh
+```bash
 tailscale serve status
 ```
 
-Supported start and stop commands are limited to HTTPS and TCP:
+## Build and run commands
 
-```sh
-tailscale serve --https=<PORT> off
-tailscale serve --https=<PORT1> --bg http://127.0.0.1:<PORT2>
-tailscale serve --tcp=<PORT1> off
-tailscale serve --tcp=<PORT1> --bg tcp://127.0.0.1:<PORT2>
+```bash
+xcodebuild -scheme TailscaleControl -destination 'platform=macOS' build
+open TailscaleControl.xcodeproj
 ```
 
-The app does not build shell strings. It validates protocol and port values before command construction and runs the Tailscale executable directly.
+For sandboxed automation or temporary builds, keep DerivedData in a writable location:
 
-## Menu Bar App
+```bash
+xcodebuild -scheme TailscaleControl \
+  -destination 'platform=macOS' \
+  -derivedDataPath /private/tmp/TailscaleControlDerivedData \
+  build
+```
 
-The app uses SwiftUI `MenuBarExtra` and sets `LSUIElement=true`, so it appears in the macOS menu bar without a Dock icon. Opening the menu lists Serve entries with reported protocol, Tailscale-facing port, local service port, and row-level start/stop controls.
+## Testing and checks
 
-## App Sandbox Exception
+Run the default unit-test scheme:
 
-App Sandbox is intentionally disabled for the initial direct CLI implementation. A sandboxed app is expected to have unreliable access to the external Tailscale binary and local daemon state. The bounded mitigations are no shell execution, fixed command allowlists, validated arguments, no credential storage, redacted diagnostics, hardened runtime for release builds, and no unnecessary network entitlement.
+```bash
+xcodebuild -scheme TailscaleControl -destination 'platform=macOS' test
+```
+
+Or with an explicit DerivedData path:
+
+```bash
+xcodebuild -scheme TailscaleControl \
+  -destination 'platform=macOS' \
+  -derivedDataPath /private/tmp/TailscaleControlDerivedData \
+  test
+```
+
+The default scheme targets unit tests. Menu bar UI checks exist in `TailscaleControlUITests` and are also documented as manual checks because status-bar UI automation can be platform-sensitive.
+
+## Supported Tailscale commands
+
+The app reads status with:
+
+```bash
+tailscale serve status --json
+```
+
+Start and stop actions are limited to HTTPS and TCP forms:
+
+```bash
+tailscale serve --https=<TAILSCALE_PORT> --bg http://127.0.0.1:<LOCAL_PORT>
+tailscale serve --https=<TAILSCALE_PORT> off
+tailscale serve --tcp=<TAILSCALE_PORT> --bg tcp://127.0.0.1:<LOCAL_PORT>
+tailscale serve --tcp=<TAILSCALE_PORT> off
+```
+
+## Configuration and security notes
+
+- No credentials are stored by this app.
+- Protocols and ports are validated before command construction.
+- Command output is redacted before user-facing diagnostics where implemented.
+- App Sandbox is disabled because a sandboxed app is expected to have unreliable access to the external Tailscale binary and daemon state.

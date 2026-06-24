@@ -153,6 +153,25 @@ final class ServeControlStateTests: XCTestCase {
         XCTAssertNil(viewModel.status.lastError)
     }
 
+    func testSuccessfulDeclarationStartPersistsEnteredServiceBeforeRefresh() async throws {
+        let request = ServeActionRequest(kind: .start, commandProtocol: .tcp, tailscalePort: try PortNumber(9312), localServicePort: try PortNumber(9312), source: .serviceDeclaration)
+        let store = InMemoryServeEntryStore()
+        let service = StubServeService(status: ServeStatus(entries: []), actionResult: ServeActionResult(request: request, outcome: .success))
+        let viewModel = ServeControlViewModel(service: service, persistence: store)
+        viewModel.isDeclarationPresented = true
+        viewModel.declaration = ServiceDeclaration(commandProtocol: .tcp, tailscalePortText: "9312", localServicePortText: "9312")
+
+        viewModel.startDeclaration()
+
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertFalse(viewModel.isDeclarationPresented)
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(store.entries.first?.commandProtocol, .tcp)
+        XCTAssertEqual(store.entries.first?.tailscalePort?.value, 9312)
+        XCTAssertEqual(store.entries.first?.localServicePort?.value, 9312)
+        XCTAssertEqual(viewModel.status.entries.first?.tailscalePort?.value, 9312)
+    }
+
     func testFailedDeclarationStartKeepsError() async throws {
         let request = ServeActionRequest(kind: .start, commandProtocol: .https, tailscalePort: try PortNumber(443), localServicePort: try PortNumber(3000), source: .serviceDeclaration)
         let service = StubServeService(actionResult: ServeActionResult(request: request, outcome: .failure(.commandFailed("failed"))))

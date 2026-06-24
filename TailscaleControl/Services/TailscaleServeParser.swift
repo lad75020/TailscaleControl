@@ -47,26 +47,101 @@ public enum TailscaleServeParser {
               let payload = try? JSONDecoder().decode(JSONServeStatus.self, from: data)
         else { return nil }
 
-        let entries = payload.web.compactMap { host, webEntry -> ServeEntry? in
-            guard let tailscalePort = extractTailscalePort(fromWebHost: host),
-                  let proxy = webEntry.primaryProxy,
-                  let localPort = extractLocalPort(fromProxy: proxy)
-            else { return nil }
-
-            let protocolName = payload.tcp[String(tailscalePort.value)]?.https == true ? "https" : "https"
-            return ServeEntry(
-                reportedProtocol: ReportedProtocol(protocolName),
-                tailscalePort: tailscalePort,
-                localServicePort: localPort,
-                displayState: .running,
-                sourceLine: "\(host) -> \(proxy)"
+        let nodeEntries = jsonEntries(
+            tcp: payload.tcp,
+            web: payload.web,
+            tun: false,
+            scopeID: "node",
+            scopeDescription: nil
+        )
+        let serviceEntries = payload.services.flatMap { serviceName, service in
+            jsonEntries(
+                tcp: service.tcp,
+                web: service.web,
+                tun: service.tun,
+                scopeID: "service:\(serviceName)",
+                scopeDescription: serviceName
             )
         }
-        .sorted { first, second in
-            (first.tailscalePort?.value ?? Int.max) < (second.tailscalePort?.value ?? Int.max)
-        }
+
+        let entries = (nodeEntries + serviceEntries)
+            .sorted { first, second in
+                let firstPort = first.tailscalePort?.value ?? Int.max
+                let secondPort = second.tailscalePort?.value ?? Int.max
+                if firstPort != secondPort { return firstPort < secondPort }
+                return first.stableKey < second.stableKey
+            }
 
         return ServeStatus(entries: entries, lastSuccessfulRefresh: now)
+    }
+
+    private static func jsonEntries(
+        tcp: [String: JSONTCPEntry],
+        web: [String: JSONWebEntry],
+        tun: Bool,
+        scopeID: String,
+        scopeDescription: String?
+    ) -> [ServeEntry] {
+        var entries: [ServeEntry] = []
+
+        if tun {
+            entries.append(ServeEntry(
+                id: "\(scopeID)|tun",
+                reportedProtocol: ReportedProtocol("tun"),
+                tailscalePort: nil,
+                localServicePort: nil,
+                displayState: .unsupported,
+                validationIssue: "TUN service is display-only in this version.",
+                sourceLine: decorated("tun (L3 forwarding)", scopeDescription: scopeDescription)
+            ))
+        }
+
+        for (host, webEntry) in web {
+            guard let tailscalePort = extractTailscalePort(fromWebHost: host) else { continue }
+            let protocolName = webProtocolName(for: tcp[String(tailscalePort.value)])
+
+            for (mount, handler) in webEntry.handlers.sorted(by: { lhs, rhs in
+                if lhs.key.count != rhs.key.count { return lhs.key.count < rhs.key.count }
+                return lhs.key < rhs.key
+            }) {
+                guard let detail = handler.detail else { continue }
+                entries.append(ServeEntry(
+                    id: "\(scopeID)|web|\(host)|\(mount)",
+                    reportedProtocol: ReportedProtocol(protocolName),
+                    tailscalePort: tailscalePort,
+                    localServicePort: handler.localPort,
+                    displayState: .running,
+                    sourceLine: decorated("\(host) \(mount) \(handler.kind) \(detail)", scopeDescription: scopeDescription)
+                ))
+            }
+        }
+
+        for (portText, tcpEntry) in tcp {
+            guard let target = tcpEntry.tcpForward,
+                  let tailscalePort = try? PortNumber(text: portText)
+            else { continue }
+
+            entries.append(ServeEntry(
+                id: "\(scopeID)|tcp|\(portText)",
+                reportedProtocol: ReportedProtocol("tcp"),
+                tailscalePort: tailscalePort,
+                localServicePort: extractLocalPort(fromProxy: target),
+                displayState: .running,
+                sourceLine: decorated("tcp \(portText) -> \(target)", scopeDescription: scopeDescription)
+            ))
+        }
+
+        return entries
+    }
+
+    private static func webProtocolName(for tcpEntry: JSONTCPEntry?) -> String {
+        if tcpEntry?.http == true { return "http" }
+        return "https"
+    }
+
+    private static func decorated(_ text: String, scopeDescription: String?) -> String {
+        guard let scopeDescription, !scopeDescription.isEmpty else { return text }
+        return "\(text) (\(scopeDescription))"
     }
 
     private static func extractTailscalePort(fromWebHost host: String) -> PortNumber? {
@@ -184,29 +259,57 @@ public enum TailscaleServeParser {
     private struct JSONServeStatus: Decodable {
         var tcp: [String: JSONTCPEntry]
         var web: [String: JSONWebEntry]
+        var services: [String: JSONServiceConfig]
 
         enum CodingKeys: String, CodingKey {
             case tcp = "TCP"
             case web = "Web"
+            case services = "Services"
         }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             tcp = try container.decodeIfPresent([String: JSONTCPEntry].self, forKey: .tcp) ?? [:]
             web = try container.decodeIfPresent([String: JSONWebEntry].self, forKey: .web) ?? [:]
+            services = try container.decodeIfPresent([String: JSONServiceConfig].self, forKey: .services) ?? [:]
+        }
+    }
+
+    private struct JSONServiceConfig: Decodable {
+        var tcp: [String: JSONTCPEntry]
+        var web: [String: JSONWebEntry]
+        var tun: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case tcp = "TCP"
+            case web = "Web"
+            case tun = "Tun"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            tcp = try container.decodeIfPresent([String: JSONTCPEntry].self, forKey: .tcp) ?? [:]
+            web = try container.decodeIfPresent([String: JSONWebEntry].self, forKey: .web) ?? [:]
+            tun = try container.decodeIfPresent(Bool.self, forKey: .tun) ?? false
         }
     }
 
     private struct JSONTCPEntry: Decodable {
         var https: Bool
+        var http: Bool
+        var tcpForward: String?
 
         enum CodingKeys: String, CodingKey {
             case https = "HTTPS"
+            case http = "HTTP"
+            case tcpForward = "TCPForward"
         }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             https = try container.decodeIfPresent(Bool.self, forKey: .https) ?? false
+            http = try container.decodeIfPresent(Bool.self, forKey: .http) ?? false
+            tcpForward = try container.decodeIfPresent(String.self, forKey: .tcpForward)
         }
     }
 
@@ -221,17 +324,36 @@ public enum TailscaleServeParser {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             handlers = try container.decodeIfPresent([String: JSONWebHandler].self, forKey: .handlers) ?? [:]
         }
-
-        var primaryProxy: String? {
-            handlers["/"]?.proxy ?? handlers.sorted { $0.key < $1.key }.compactMap { $0.value.proxy }.first
-        }
     }
 
     private struct JSONWebHandler: Decodable {
+        var path: String?
         var proxy: String?
+        var text: String?
+        var redirect: String?
 
         enum CodingKeys: String, CodingKey {
+            case path = "Path"
             case proxy = "Proxy"
+            case text = "Text"
+            case redirect = "Redirect"
+        }
+
+        var kind: String {
+            if path != nil { return "path" }
+            if proxy != nil { return "proxy" }
+            if text != nil { return "text" }
+            if redirect != nil { return "redirect" }
+            return "handler"
+        }
+
+        var detail: String? {
+            path ?? proxy ?? text ?? redirect
+        }
+
+        var localPort: PortNumber? {
+            guard let proxy else { return nil }
+            return extractLocalPort(fromProxy: proxy)
         }
     }
 }

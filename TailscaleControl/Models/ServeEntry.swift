@@ -97,9 +97,6 @@ public struct ServeEntry: Identifiable, Hashable, Codable, Sendable {
     }
 
     public var stableKey: String {
-        [
-            reportedProtocol.rawValue.lowercased(),
-            tailscalePort?.description ?? "missing"
-        ].joined(separator: ":")
+        id
     }
 }

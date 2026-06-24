@@ -33,7 +33,7 @@ struct ServiceDeclarationView: View {
 
                 Spacer()
 
-                Button("Start") {
+                Button("Add") {
                     viewModel.startDeclaration()
                 }
                 .keyboardShortcut(.defaultAction)
